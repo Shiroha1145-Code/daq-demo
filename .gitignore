@@ -1,0 +1,9 @@
+# Local build and IDE files
+.vs/
+[Bb]in/
+[Oo]bj/
+*.user
+*.suo
+.env
+.env.*
+!.env.example

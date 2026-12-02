@@ -1,0 +1,11 @@
+# Docker 构建上下文排除项（必须放仓库根：context=. 指向根目录，子目录内的 .dockerignore 只作用于其子树）
+# 本地 bin/obj 产物达数百 MB，不排除会拖慢上下文传输与构建
+**/bin/
+**/obj/
+**/*.user
+**/*.suo
+**/TestResults/
+**/.vs/
+**/.vscode/
+*.log
+.git/

@@ -1,0 +1,216 @@
+﻿<h1 align="center">🔌 Tomato.Daq</h1>
+
+<p align="center">
+  <b>Open source · Free · Plugin-based · Industrial IoT data acquisition tool</b>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/.NET-10.0-blue?logo=dotnet"/>
+  <img src="https://img.shields.io/badge/platform-Windows-success?logo=windows"/>
+  <img src="https://img.shields.io/badge/Web-Linux%20x64%20%2F%20ARM64-blue?logo=linux"/>
+  <img src="https://img.shields.io/badge/license-MIT-green"/>
+  <img src="https://img.shields.io/badge/Core-cross--platform-lightgrey"/>
+</p>
+
+<p align="center">
+  English | 📖 <a href="README.md"><b>简体中文</b></a>
+</p>
+
+## ✨ About
+
+**Tomato.Daq** is a plugin-based data acquisition tool built on the **Tomato industrial communication library**, purpose-built for industrial device data collection.
+
+```
+┌────────────────────────────────────────┐
+│  Tomato.Daq (WPF desktop / Windows)   │  ← UI layer: MVVM + modern interface
+├────────────────────────────────────────┤
+│  Tomato.Daq.Web (Web app / Linux)     │  ← UI layer: Blazor Server, browser access
+├────────────────────────────────────────┤
+│  Tomato.Daq.Core (class library)      │  ← Core layer: business logic / models / services
+├────────────────────────────────────────┤
+│  Tomato industrial comm. library       │  ← Foundation: plugin framework / protocols / utilities
+└────────────────────────────────────────┘
+```
+
+> 💡 The Core layer has no WPF dependency — the desktop edition (Windows) and the cross-platform Web edition (Linux / ARM64) share the same core business logic.
+
+## 🚀 Features
+
+| Module | Description |
+|------|------|
+| 🔌 **Plugin Hot-Plug** | Load / unload DAQ / MQ plugins at runtime without restart; same-name plugins support hot update |
+| 📡 **OPC UA Server** | Built-in OPC UA Server with authentication, certificates, address space management and persistent subscriptions |
+| 📨 **MQTT Broker** | Built-in MQTT broker with client management, authentication and max-connection control |
+| 🌐 **WebAPI Service** | Built-in HTTP service (start/stop via WAOn / WAOff) for external system data ingestion |
+| 📊 **Real-time Charts** | ScottPlot multi-curve real-time charts with skin switching and historical data |
+| 🖥️ **System Monitoring** | Real-time CPU / GPU / RAM dashboards (LibreHardwareMonitor + WMI dual-channel) |
+| 🎯 **Byte-Level Parsing** | Visual byte / bit / encoding / data-format configurator for custom protocol parsing |
+| 📦 **NuGet Plugin Market** | Browse, download and one-click install Tomato ecosystem plugins online |
+| 🔢 **Auto Batching** | Smartly merges scattered addresses into batched reads to reduce communication overhead |
+| ⚡ **Device Soft Start** | Starts collection automatically on launch — no manual intervention |
+| 🔔 **System Tray** | Run minimized in the background, start/stop devices from the tray menu, single-instance guard |
+| 🌐 **i18n / 🌓 Themes** | Chinese / English switching · dark / light themes, charts follow the skin |
+| 🌐 **Cross-platform Web** | Blazor Server browser access, shares Core with the desktop edition, deploys on Linux x64 / ARM64 |
+
+### 🎯 Use Cases
+
+🏭 Industrial automation data collection · 🔧 PLC / device monitoring systems · 🌐 IoT edge acquisition gateways · 📡 OPC UA / MQTT data relay · 🔬 Custom-protocol device integration
+
+## 🔌 Plugin System
+
+The plugin engine (collectible `AssemblyLoadContext` + streaming loading) is provided by the **Tomato.Core** package; this application handles plugin management and orchestration.
+
+### 🔄 Load / Unload Flow
+
+```
+Upload ZIP plugin package → auto-extract to plugin directory → create collectible AssemblyLoadContext
+→ stream-load assemblies → scan & instantiate IDaq / IMq interfaces → register into IOC container → start collection
+```
+
+```
+Stop collection → release plugin instance (IAsyncDisposable) → remove IOC registration
+→ unload AssemblyLoadContext → GC collect → delete plugin files
+```
+
+> 🔁 **Hot Update**: uploading a plugin package with the same name automatically performs "stop device → update → restore running state" — no restart needed.
+
+### 🛠️ Plugin Development
+
+1. Create a .NET class library project and add the NuGet package `Tomato.Core` (provides the plugin engine and the `IDaq` / `IMq` interfaces, located in the `Tomato.Model.@interface` namespace)
+2. Implement the interface methods (`OnAsync`, `OffAsync`, `ReadAsync`, `WriteAsync`, `GetStatusAsync`, etc.)
+3. Package the build output directory into a **ZIP** file
+4. Upload the ZIP on the "Plugin Settings" page of the app — it loads automatically
+
+> 🤖 **AI-assisted development**: try [Tomato.SKILLS](https://github.com/tomato/SKILLS) — an AI skills collection tailored to the TOMATO architecture that accelerates plugin development.
+
+## 🌐 Cross-platform Web Edition (Tomato.Daq.Web)
+
+The **Blazor Server Web edition**, sharing all business capabilities of `Tomato.Daq.Core` with the desktop edition — just open it in a browser, no client installation required.
+
+- **Platforms**: Windows / Linux x64 / Linux ARM64 (Raspberry Pi, Phytium, Kunpeng, etc.)
+- **UI**: cyan glassmorphism design, dark / light themes, Chinese / English switching, responsive layout for phones and tablets
+- **Feature parity**: plugin hot-plug & hot update, OPC UA server, MQTT broker, WebAPI, auto batching, device soft start
+- **Multi-user & security**: two-tier roles — Administrator / Regular User (read-only), failed-login lockout, operation log audit
+- **Differences**: no ScottPlot charts, system tray or GPU monitoring (desktop-only features)
+
+### 🐳 Docker Deployment (recommended)
+
+```bash
+git clone https://github.com/tomato/Daq.git && cd Daq
+docker compose -f Tomato.Daq.Web/docker-compose.yml up -d --build
+# Open http://<server-ip>:5051 in a browser
+```
+
+Multi-arch images (linux/amd64 + linux/arm64) are built automatically by GitHub Actions and pushed to `ghcr.io`.
+
+### 🐧 Ubuntu Bare-metal Deployment
+
+```bash
+sudo bash Tomato.Daq.Web/deploy/ubuntu-deploy.sh          # installs runtime → publishes → systemd service
+sudo bash Tomato.Daq.Web/deploy/ubuntu-deploy.sh --port 8080 --data /srv/tomato-daq
+```
+
+### 📦 GitHub Actions Multi-platform Packaging
+
+Pushing a `v*` tag automatically produces **linux-x64 / linux-arm64 / win-x64** release packages (with the systemd deployment script) plus **ghcr.io dual-arch Docker images**, and publishes them to [GitHub Releases](https://github.com/tomato/Daq/releases).
+
+📄 For full deployment details (data persistence / ports / hardening), see [Tomato.Daq.Web/README.DEPLOY.md](Tomato.Daq.Web/README.DEPLOY.md).
+
+## 📦 Installation & Usage (Desktop Edition)
+
+### 📋 Requirements
+
+| Component | Requirement |
+|------|------|
+| 🖥️ **OS** | Windows 10 / 11 (x64) |
+| 🔧 **.NET Runtime** | .NET 10.0 Desktop Runtime |
+| 🛠️ **Build Tools** | Visual Studio 2022+ (to compile) |
+| 💾 **Disk Space** | ≥ 200 MB |
+
+### 📥 1️⃣ Clone
+
+```bash
+git clone https://github.com/tomato/Daq.git
+cd Daq
+```
+
+### 🔨 2️⃣ Build
+
+Open `Tomato.Daq.sln` with **Visual Studio 2022** or later, then build Debug or Release.
+
+### ▶️ 3️⃣ Run
+
+Launch `Tomato.Daq.exe` from the output directory after building.
+
+> 💡 **Don't want to build?** Download the pre-built ZIP from [GitHub Releases](https://github.com/tomato/Daq/releases) and unzip to run.
+
+## 👥 Accounts & Permissions (Web Edition Only)
+
+> 💡 The desktop edition (WPF) is single-machine use with no login or permission system; the permission model below applies to the **cross-platform Web edition (Tomato.Daq.Web)** only.
+
+The system uses a two-tier permission model: Administrator / Regular User.
+
+| Role | Permissions |
+|------|------|
+| **Administrator** | Full access: plugin browsing & settings, address management, project configuration, collection start/stop, WebApi / auto-pack settings, server management, user management |
+| **Regular User** | **Read-only**: can only view the Console (device status, system monitoring, run logs) — no operation buttons |
+
+**Default administrator account**: `tomato` / `123456`
+
+**Password change on first login** (enforced by the system):
+
+1. Sign in with `tomato` / `123456` — the system automatically enters the password change page
+2. Enter the current password `123456`, a new password (at least 6 characters) and confirm it
+3. Save, then sign in again with the new password
+
+> ⚠️ Change the default password immediately after production deployment; regular users are created by administrators on the "User Management" page.
+
+## 🖥️ Screenshots
+
+### 🖥️ Desktop Edition (WPF / Windows)
+
+<p align="center">
+  <img src="images/home.png" width="900"/>
+  <img src="images/pb.png" width="900"/>
+  <img src="images/ps.png" width="900"/>
+  <img src="images/as.png" width="900"/>
+  <img src="images/prs.png" width="900"/>
+  <img src="images/cs.png" width="900"/>
+  <img src="images/ccs.png" width="900"/>
+</p>
+
+### 🌐 Web Edition (browser access)
+
+<p align="center">
+  <img src="images/w1.png" width="900"/>
+  <img src="images/w2.png" width="900"/>
+  <img src="images/w3.png" width="900"/>
+  <img src="images/w4.png" width="900"/>
+  <img src="images/w5.png" width="900"/>
+  <img src="images/w6.png" width="900"/>
+  <img src="images/w7.png" width="900"/>
+  <img src="images/w8.png" width="900"/>
+</p>
+
+## 📚 Resources & Community
+
+| Channel | Link |
+|------|------|
+| 📦 **NuGet Plugin Market** | Browse in-app on the "Plugin Settings" page |
+| 🐛 **Issues** | Report bugs or feature suggestions |
+
+## 🙏 Acknowledgements
+
+- [LibreHardwareMonitor](https://github.com/LibreHardwareMonitor/LibreHardwareMonitor) — Hardware monitoring
+- [ScottPlot](https://scottplot.net) — Scientific charting library
+- [sqlite-net](https://github.com/praeclarum/sqlite-net) — Lightweight database
+
+## 📜 License
+
+![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)
+
+This project is licensed under the **MIT** License — free to use, modify and distribute.
+
+📄 Read the [LICENSE](LICENSE) file for the full terms.
+
+> ⚠️ The software is provided "as is"; the author takes no responsibility for the consequences of use.
